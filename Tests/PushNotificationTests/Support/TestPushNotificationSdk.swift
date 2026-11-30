@@ -9,9 +9,14 @@ import Foundation
 func createTestPushNotificationSdk(
     storage: PushNotificationStorage = FakePushNotificationStorage(),
     logging: Logging? = nil,
+    networkConfiguration: NetworkConfiguration = NetworkConfiguration(),
     handleRequest: @escaping MockURLProtocol.Handler
 ) -> PushNotification {
-    let client = PushNotificationClient(session: mockSession(handler: handleRequest), logging: logging)
+    let client = PushNotificationClient(
+        session: mockSession(handler: handleRequest),
+        logging: logging,
+        networkConfiguration: networkConfiguration
+    )
     return PushNotification(storage: storage, client: client, logging: logging)
 }
 
