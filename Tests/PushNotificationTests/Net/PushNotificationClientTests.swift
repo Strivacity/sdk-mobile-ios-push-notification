@@ -25,7 +25,7 @@ struct PushNotificationClientTests {
                 body: #"{"expireAt":"2026-10-01T14:30:00Z","metadata":{},"action":{"type":"simple"}}"#
             )
         })
-        let maliciousChallengeId = "../other-issuer/../../evil?injected=1#frag"
+        let maliciousChallengeId = "../other-issuer/../../target?injected=1#frag"
 
         // Only the outgoing request matters here, not the parsed response.
         _ = try? await client.challenge(
@@ -38,7 +38,7 @@ struct PushNotificationClientTests {
         #expect(components.host == "issuer.example.com")
         #expect(components
             .percentEncodedPath ==
-            "/pushNotification/api/v1/actions/..%2Fother-issuer%2F..%2F..%2Fevil%3Finjected=1%23frag")
+            "/pushNotification/api/v1/actions/..%2Fother-issuer%2F..%2F..%2Ftarget%3Finjected=1%23frag")
         #expect(components.queryItems == nil, "no query parameter should have been injected")
         #expect(components.fragment == nil, "no fragment should have been injected")
     }
