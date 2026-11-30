@@ -89,7 +89,7 @@ struct BuildSignedJwtTests {
             try sign(signingInput, with: key)
         }
         let segments = jwt.split(separator: ".", omittingEmptySubsequences: false)
-        let tampered = "\(segments[0]).\(Base64Url.encode(#"{"a":"evil"}"#)).\(segments[2])"
+        let tampered = "\(segments[0]).\(Base64Url.encode(#"{"a":"tampered"}"#)).\(segments[2])"
 
         #expect(!isSignatureValid(tampered, for: key.publicKey))
     }

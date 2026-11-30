@@ -83,6 +83,8 @@ Keep `allowSoftwareBackedKeys: true` only in debug builds or CI, never in produc
 
 **`logging`** — An optional `Logging` that receives the SDK's log messages. Without one, the SDK does not log. See [Logging](#logging).
 
+**`networkConfiguration`** — An optional `NetworkConfiguration` that customizes the SDK's HTTP requests. Without one, the SDK sends only its own headers. See [Custom Request Headers](#custom-request-headers).
+
 ### 3. Handle Enrollment
 
 Enrollment requires:
@@ -517,6 +519,40 @@ A message describes an event in plain English: which operation ran and how it en
 Messages never contain tokens, keys, signatures, request or response bodies, account or issuer values, device or user names, challenge values, or the text of an error. They can include a key identifier, a challenge identifier and an HTTP status code.
 
 **💡 Tip:** Treat the text of a message as a diagnostic aid. It can change between versions, so do not parse it.
+
+## Custom Request Headers
+
+The SDK can add headers of your choosing to the HTTP requests it makes, for example a header that your gateway or proxy requires. Headers are supplied per request, by a callback.
+
+### Add Custom Headers
+
+Pass a `NetworkConfiguration` holding a `CustomRequestHeaderProvider` to `PushNotification`. The SDK calls the provider before each request, with the request's URL and HTTP method (and its body), and sends the headers it returns along with its own:
+
+```swift
+import PushNotification
+
+let networkConfiguration = NetworkConfiguration(
+    customRequestHeaderProvider: { url, method, _ in
+        ["X-Request-Source": "my-app"]
+    }
+)
+
+let sdk = PushNotification(
+    storage: DefaultPushNotificationStorage(logging: logging),
+    logging: logging,
+    networkConfiguration: networkConfiguration
+)
+```
+
+### How Custom Headers Are Applied
+
+- The provider is called synchronously, once for every request the SDK makes, and possibly from several threads at once. It should return quickly and must not block. It is `@Sendable` and does not throw.
+- Headers the SDK sets itself, such as `Authorization` and `Content-Type`, are not replaced. Names are compared case-insensitively. `User-Agent` is the exception: a custom value replaces the default.
+- A header that is dropped because it conflicts is reported to `Logging` at `warn`, by name only. The value of a custom header is never logged.
+- The SDK does not validate header names or values. A header that the platform or the backend rejects fails the request.
+- The system's URL loading may ignore or override headers it manages itself, such as `Content-Length` and `Host`.
+
+**Note:** The provider is asked again for every request, so it can return values that change over time, such as a short-lived token.
 
 ## Running on the Simulator
 
