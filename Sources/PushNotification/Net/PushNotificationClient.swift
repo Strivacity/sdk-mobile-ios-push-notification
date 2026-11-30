@@ -13,9 +13,15 @@ import Foundation
 struct PushNotificationClient {
     private let session: URLSession
     private let logging: Logging?
+    private let networkConfiguration: NetworkConfiguration
 
-    init(session: URLSession? = nil, logging: Logging? = nil) {
+    init(
+        session: URLSession? = nil,
+        logging: Logging? = nil,
+        networkConfiguration: NetworkConfiguration = NetworkConfiguration()
+    ) {
         self.logging = logging
+        self.networkConfiguration = networkConfiguration
         if let session {
             self.session = session
         } else {
@@ -143,9 +149,31 @@ struct PushNotificationClient {
         return request
     }
 
+    /// Adds the custom headers. The SDK's own headers win; only the user agent may be overridden.
+    private func applyingCustomHeaders(to urlRequest: URLRequest) -> URLRequest {
+        guard let provider = networkConfiguration.customRequestHeaderProvider else {
+            return urlRequest
+        }
+        let headers = provider(
+            urlRequest.url?.absoluteString ?? "",
+            urlRequest.httpMethod ?? HTTPMethod.get.rawValue,
+            urlRequest.httpBody
+        )
+        var request = urlRequest
+        for (name, value) in headers {
+            let isUserAgent = name.caseInsensitiveCompare("User-Agent") == .orderedSame
+            if !isUserAgent, request.value(forHTTPHeaderField: name) != nil {
+                logging?.warn("Dropped header: \(name)")
+            } else {
+                request.setValue(value, forHTTPHeaderField: name)
+            }
+        }
+        return request
+    }
+
     private func perform(_ urlRequest: URLRequest, operation: String) async throws -> HTTPResult {
         do {
-            let (data, response) = try await session.data(for: urlRequest)
+            let (data, response) = try await session.data(for: applyingCustomHeaders(to: urlRequest))
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw PushNotificationError.networkFailure(
                     message: "The backend returned a non-HTTP response during \(operation)",
