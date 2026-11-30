@@ -9,8 +9,16 @@ public struct PushNotification: PushNotificationInterface {
     private let client: PushNotificationClient
     private let logging: Logging?
 
-    public init(storage: PushNotificationStorage, logging: Logging? = nil) {
-        self.init(storage: storage, client: PushNotificationClient(logging: logging), logging: logging)
+    public init(
+        storage: PushNotificationStorage,
+        logging: Logging? = nil,
+        networkConfiguration: NetworkConfiguration = NetworkConfiguration()
+    ) {
+        self.init(
+            storage: storage,
+            client: PushNotificationClient(logging: logging, networkConfiguration: networkConfiguration),
+            logging: logging
+        )
     }
 
     init(storage: PushNotificationStorage, client: PushNotificationClient, logging: Logging? = nil) {
